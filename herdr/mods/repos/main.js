@@ -3,6 +3,7 @@ import { View, div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { appHome, checking, exec, focused, openOverlay, panes, props, readTextFile, settings, theme, window } from "herdr";
 import { carriles, hace, leer, version } from "./datos.js";
+import { Subir } from "./subir.js";
 
 const FILA = 26, MEDIO = FILA / 2, PASO = 13, PUNTO = 9, MAX = 7;
 const guion = () => `${appHome()}/mods/repos/leer.sh`;
@@ -14,12 +15,13 @@ export default class Repos extends View {
     this.datos = null; this.elegido = null; this.abierto = null; this.lineas = null; this.vuelta = 0;
     const d = props()?.diff;
     if (d) { this.cargarDiff(d, cx); return; }
+    this.subir = new Subir(this); this.vista = localStorage.getItem("vista") === "subir" ? "subir" : "git";
     // Todos los repos se leen juntos: cambiar de repo no espera ni necesita refrescar.
     // La carpeta de una terminal nueva llega después de dibujar, por eso se mira cada medio segundo (sin redibujar).
     cx.timer.every(500, cx => {
       if (window()?.visible === false || this.seguir(cx) || !this.cwd) return;
       this.vuelta++;
-      if (this.vuelta % 60 === 0) this.cargar(cx); else if (this.vuelta % 8 === 0 && this.repo()) this.cargarUno(cx, this.repo().ruta);
+      if (this.vuelta % 60 === 0) { this.cargar(cx); this.subir.leer(cx); } else if (this.vuelta % 8 === 0 && this.repo()) this.cargarUno(cx, this.repo().ruta);
     });
   }
 
@@ -40,13 +42,14 @@ export default class Repos extends View {
       const r = await exec("sh", [guion(), cwd]).catch(e => ({ code: 1, stdout: "", stderr: String(e) }));
       if (n !== this.lectura) return;
       this.error = r.code ? r.stderr || "No se pudo leer" : null;
+      const listo = () => this.subir.leer(cx);
       if (r.stdout === this.crudo && this.crudoDe === cwd) return;
       this.crudo = r.stdout; this.crudoDe = cwd;
       const d = leer(r.stdout, this.local.prefijo_repos), cambio = d.raiz !== this.datos?.raiz;
       for (const q of d.repos) q.carriles = carriles(q.commits);
       this.datos = d;
       if (cambio || !d.repos.some(q => q.ruta === this.elegido)) this.elegido = d.repos.some(q => q.ruta === d.actual) ? d.actual : d.repos[0]?.ruta ?? null;
-      cx.notify();
+      listo(); cx.notify();
     });
   }
 
@@ -76,7 +79,7 @@ export default class Repos extends View {
       }));
       this.trayendo = false;
       this.aviso = fallan.length ? `No se pudo traer: ${fallan.join(", ")}` : null;
-      this.cargar(cx); cx.notify();
+      this.cargar(cx); this.subir.leer(cx); cx.notify();
     });
   }
 
@@ -115,6 +118,7 @@ export default class Repos extends View {
     const r = this.repo(), base = v_flex().id("repos").size_full().min_h(0).overflow_hidden().text_size(12.5).text_color(t.foreground);
     if (!r) return base.p(16).gap(6).child(div().font_medium().child(this.datos ? "Aquí no hay repos" : "Leyendo repos…"))
       .when(Boolean(this.datos), e => e.child(div().text_color(t.dim).child(this.error ?? "Abre una terminal en la carpeta de un proyecto.")));
+    if (this.vista === "subir") return base.child(this.encabezado(t)).child(div().flex_1().min_h(0).child(this.subir.dibujar(t)));
     return base.child(this.encabezado(t))
       .child(v_flex().flex_none().px(6).pb(8).children(this.datos.repos.map(q => this.filaRepo(t, q, q === r))))
       .child(this.comparar(t, r))
@@ -127,12 +131,20 @@ export default class Repos extends View {
 
   encabezado(t) {
     const f = Math.min(...this.datos.repos.map(r => r.fetch ?? Infinity));
-    return h_flex().flex_none().h(36).px(14).gap(8).items_center()
-      .child(div().flex_1().min_w(0).truncate().font_medium().child((this.datos.raiz ?? "").split("/").pop()))
+    return h_flex().flex_none().h(40).px(8).gap(4).items_center()
+      .child(this.pestana(t, "git", "Git", 0)).child(this.pestana(t, "subir", "Subir", this.subir.total())).child(div().flex_1())
       .child(div().text_size(11.5).text_color(this.aviso ? t.ansi1 : t.dim).truncate().child(this.aviso ?? (Number.isFinite(f) ? `GitHub: hace ${hace(f)}`.replace("hace ahora", "ahora") : "")))
       .child(div().id("traer").flex_none().px(8).py(3).rounded(6).text_size(11.5).bg(t.raised).cursor_pointer().hover(s => s.bg(t.hover))
         .tooltip("Consulta GitHub en todos los repos (git fetch). No toca tus archivos ni tus ramas.")
         .on_click((_e, cx) => this.traer(cx)).child(this.trayendo ? "Trayendo…" : "Traer"));
+  }
+
+  pestana(t, id, texto, n) {
+    const activa = this.vista === id;
+    return h_flex().id(`p-${id}`).flex_none().h(26).px(10).gap(5).items_center().rounded(7).cursor_pointer().text_color(activa ? t.foreground : t.muted).when(activa, e => e.bg(t.selected)).hover(s => s.bg(activa ? t.selected : t.hover))
+      .tooltip(id === "git" ? "Repos, cambios sin commit y árbol" : "Lo que falta llevar a uat y a main")
+      .on_click((_e, cx) => { this.vista = id; if (!checking()) localStorage.setItem("vista", id); if (id === "subir") this.subir.leer(cx); cx.notify(); })
+      .child(texto).when(n > 0, e => e.child(div().text_size(11.5).text_color(t.ansi3).child(String(n))));
   }
 
   filaRepo(t, r, activo) {

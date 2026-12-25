@@ -14,12 +14,12 @@ export function proyecto(cwd, casa, carpetas = []) {
 }
 
 // `pendiente(agente)`: su sesión dejó algo por hacer, así que nunca se propone cerrarla.
-export function agrupar({ paneles, agentes, casa, foco, ahora, carpetas, pendiente = () => false }) {
+export function agrupar({ paneles, agentes, casa, foco, ahora, carpetas, pendiente = () => false, esSub = () => false }) {
   const porPanel = new Map(agentes.map(a => [a.pane, a]));
   const conAgente = new Set(agentes.map(a => a.tab));
   const grupos = new Map(), cerrar = [];
   for (const p of paneles) {
-    if (!p.terminal) continue;
+    if (!p.terminal || esSub(p)) continue; // Los subagentes van debajo de quien los lanzó.
     const pr = proyecto(p.cwd, casa, carpetas) ?? { ruta: "?", nombre: "Sin carpeta" }, a = porPanel.get(p.pane) ?? null;
     if (!grupos.has(pr.ruta)) grupos.set(pr.ruta, { ...pr, sesiones: [], sueltas: [], viejas: 0 });
     const g = grupos.get(pr.ruta), x = { pane: p.pane, tab: p.tab, p, a, proyecto: pr.nombre };

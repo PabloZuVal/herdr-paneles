@@ -2,6 +2,7 @@
 import { View, div, image, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { agents, appHome, checking, exec, focused, home, keys, layout, openOverlay, panes, readTextFile, run, setAgentOrder, spaces, terminals, theme, window } from "herdr";
+import { Division, subagentes } from "./division.js";
 import { agrupar, corto, hace, limpio, urgente } from "./orden.js";
 
 const buscar = (n, id) => (n?.id === id ? n : (n?.children ?? []).reduce((r, c) => r ?? buscar(c, id), null));
@@ -19,6 +20,8 @@ export default class Proyectos extends View {
       cx.notify();
     });
     this.leer(cx);
+    this.division = new Division();
+    cx.timer.every(500, cx => this.division.paso(cx));
     cx.timer.every(5000, cx => {
       if (window()?.visible === false) return;
       if (this.firma() !== this.leida || ++this.vuelta % 6 === 0) this.leer(cx);
@@ -61,8 +64,12 @@ export default class Proyectos extends View {
   }
 
   datos() {
-    const ps = panes(), foco = ps.find(p => p.focused)?.pane ?? null;
-    return { foco, ...agrupar({ paneles: ps, agentes: agents(), casa: home(), foco, ahora: Date.now(), carpetas: this.local?.carpetas_proyectos, pendiente: a => this.pendiente(a) }) };
+    const ps = panes(), en = new Map(ps.filter(p => p.terminal).map(p => [p.terminal, p])), padre = new Map(terminals().map(k => [k.address, k.parent]));
+    const esSub = p => Boolean(p.status && en.get(padre.get(p.terminal))?.status);
+    let f = ps.find(p => p.focused);
+    if (f && esSub(f)) f = en.get(padre.get(f.terminal));
+    const foco = f?.pane ?? null;
+    return { foco, ...agrupar({ esSub, paneles: ps, agentes: agents(), casa: home(), foco, ahora: Date.now(), carpetas: this.local?.carpetas_proyectos, pendiente: a => this.pendiente(a) }) };
   }
 
   render() {
@@ -162,9 +169,9 @@ export default class Proyectos extends View {
 
   ayudantes(t, x) {
     if (!x.a) return [];
-    const estados = new Map(agents().map(a => [a.address, a.status])), visibles = new Set(panes().map(p => p.terminal));
-    return terminals().filter(k => k.parent === x.a.address && k.state === "live" && !visibles.has(k.address)).map(k => h_flex().id(`h-${k.address}`).h(27).flex_none().pl(38).pr(8).gap(8).items_center().rounded(7).cursor_pointer()
-      .hover(s => s.bg(t.hover)).on_click(() => run("terminal.peek", { terminal: k.address }))
+    const estados = new Map(agents().map(a => [a.address, a.status])), en = new Map(panes().map(p => [p.terminal, p.pane])), subs = new Set(subagentes(x.a.address).map(k => k.address));
+    return terminals().filter(k => k.parent === x.a.address && k.state === "live" && (subs.has(k.address) || !en.has(k.address))).map(k => h_flex().id(`h-${k.address}`).h(27).flex_none().pl(38).pr(8).gap(8).items_center().rounded(7).cursor_pointer()
+      .hover(s => s.bg(t.hover)).on_click(() => (en.has(k.address) ? run("pane.focus", { pane: en.get(k.address) }) : run("terminal.peek", { terminal: k.address })))
       .child(this.icono(k.program, 14, t)).child(div().flex_1().min_w(0).truncate().text_color(t.muted).child(k.name || k.program?.name || k.address)).child(this.marca(t, estados.get(k.address) ?? k.status)));
   }
 

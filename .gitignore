@@ -8,6 +8,7 @@
 !/herdr/
 !/claude/
 !/skills/
+!/docs/
 local.json
 gpui-kit.d.ts
 jsconfig.json
