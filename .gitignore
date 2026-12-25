@@ -1,0 +1,14 @@
+# Se ignora todo salvo lo que está en esta lista.
+/*
+!/.gitignore
+!/README.md
+!/instalar.sh
+!/actualizar.sh
+!/local.ejemplo.json
+!/herdr/
+!/claude/
+!/skills/
+local.json
+gpui-kit.d.ts
+jsconfig.json
+.DS_Store
