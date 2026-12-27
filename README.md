@@ -1,57 +1,97 @@
-# Paneles para Herdr
+# Herdr Paneles
 
-Mi configuración de la app de escritorio de [Herdr](https://herdr.dev), que reúne terminales y agentes de código (Claude Code, Antigravity) en una ventana. Agrega tres paneles pensados para trabajar en varios proyectos a la vez, cada uno con varios repos.
+**Varios proyectos, varios repos y varios agentes en una sola ventana, sin perder el hilo.**
 
-```text
-┌ Proyectos ────────┬ Terminal ────────────────┬ Repos ─────────────┐
-│ ● tienda-web      │                          │ frontend  ±2 0.0.9 │
-│    Refactor cobro │                          │ back         0.1.8 │
-│    → Correr tests │                          │ uat          0.1.0 │
-│ ● reportes    ›   │                          │ Te faltan 6 commits│
-│ Para cerrar 3     │                          │ Sin commit 2       │
-├ Suscripciones ────┤                          │ Árbol              │
-│ Claude  5 h  12%  │                          │ ●─┐ uat            │
-│ agy     5 h   0%  │                          │ │ ● feature/web-3  │
-└───────────────────┴──────────────────────────┴────────────────────┘
-```
+Una configuración para la app de escritorio de [Herdr](https://herdr.dev) que te dice en qué quedó cada sesión, cuánto te queda de tus suscripciones y qué falta subir a producción. Con los colores de siempre y sin adornos.
 
-| Panel | Qué muestra |
+![Herdr con los tres paneles](docs/img/herdr-paneles.png)
+
+> *English: a Herdr layout for people running coding agents across many projects and repos. It groups sessions by project with a recap of what was done and what's next, tracks Claude Code and Antigravity limits, shows every repo's versions and pending pull requests, and puts sub-agents side by side with their orchestrator. The interface is in Spanish.*
+
+[Instalar](#instalar) · [Qué trae](#qué-trae) · [Uso](#uso) · [Privacidad](#privacidad)
+
+## Antes y después
+
+| Herdr base | Con Herdr Paneles |
 |---|---|
-| **Proyectos** | Sesiones agrupadas por proyecto, con lo que se hizo y lo que sigue. Propone cerrar terminales sin uso, siempre con confirmación |
-| **Suscripciones** | Porcentaje usado en 5 horas y en la semana. La marca vertical es el tiempo transcurrido: si la barra la pasa, se pone ámbar y dice cuándo se acabaría |
-| **Repos** | Todos los repos del proyecto, archivos sin commit, distancia con `uat` (o `main`) y árbol de commits |
+| ![Herdr base](docs/img/antes.png) | ![Herdr Paneles](docs/img/herdr-paneles.png) |
 
-### Pestaña Subir
+| | Herdr base | Herdr Paneles |
+|---|---|---|
+| **Sesiones** | Agrupadas por estado o por espacio | Por proyecto, con lo que se hizo y lo que sigue |
+| **Al terminar un agente** | Pasa a «Idle», que viene plegado | Se queda en su lugar |
+| **Pestañas olvidadas** | Las buscas tú | Una lista «Para cerrar», con confirmación |
+| **Límites de Claude y Antigravity** | No se muestran | Uso de 5 horas y semanal, y si te alcanza |
+| **Git** | Cambios del repo de la terminal activa | Todos los repos del proyecto, versiones y árbol de commits |
+| **Pull requests** | No incluye | Qué falta llevar a `uat` y a `main`, con el PR listo para crear |
+| **Subagentes** | En la lista; los abres de a uno | Sus consolas aparecen solas junto al orquestador |
 
-El panel de repos tiene dos pestañas: **Git** y **Subir**. La segunda está pensada para un flujo `rama → uat → main`:
+## Qué trae
 
-- Una tabla con la versión de cada repo en `main`, en `uat` y en cada rama con cambios que aún no están en `uat`. A `main` solo se llega desde `uat`.
-- Al elegir una fila se ven sus commits y los botones que abren el formulario de PR en GitHub, con ramas, título y descripción escritos. **El PR lo creas e integras tú.**
-- Avisa si falta el push, si la rama choca con el destino o si su versión no es mayor que la de `uat`. Las ramas con más de 60 días sin cambios quedan plegadas.
-- Compara contra el último `git fetch`; el botón **Traer** lo actualiza.
+### Sabes en qué quedó cada sesión
 
-Guía completa: [cómo usar el panel de repos](docs/git-y-subir.md).
+<img src="docs/img/proyectos.png" align="right" width="268" alt="Lista de proyectos">
 
-### Pantalla dividida para subagentes
+El proyecto abierto muestra sus sesiones con un resumen: qué se hizo y, con una flecha, qué sigue. Los demás ocupan una línea con su estado.
 
-Cuando un agente lanza subagentes con `hc run` (por ejemplo Claude con Antigravity), él queda en la mitad izquierda y las consolas reales de los subagentes, a la derecha:
+- **Nada desaparece** cuando un agente termina.
+- Se agrupa por la carpeta donde trabaja cada sesión.
+- **Para cerrar** junta terminales sin agente y sesiones viejas sin pendientes. Una sesión con algo por hacer nunca se propone.
 
-- Uno ocupa toda la mitad derecha; dos o tres se la reparten por igual. Del cuarto en adelante esperan en el sidebar hasta que se libere un lugar.
-- El panel de repos se oculta mientras tanto y vuelve al final. `⌘G` lo muestra antes.
-- Al cerrar un subagente, los demás ocupan su espacio. El teclado se mantiene en el orquestador.
-- Solo cuenta lo que es un agente: tests o servidores lanzados en segundo plano no abren consola.
+El resumen es el que Claude Code ya escribe cuando te alejas; el panel solo lo lee.
 
-## Instalar en otro equipo
+<br clear="right">
 
-Probado en macOS con Herdr 0.1.21. En Linux o Windows no está probado y los atajos usan `⌘`.
+### Sabes si te alcanza la suscripción
 
-**1. Requisitos**
+<img src="docs/img/uso.png" align="right" width="268" alt="Uso de las suscripciones">
 
-- [Herdr](https://herdr.dev/download/), abierto al menos una vez.
-- `git`, `python3` y `jq` (`brew install jq`).
-- Claude Code y, si lo usas, Antigravity (`agy`), con la sesión iniciada.
+La barra es lo que usaste; la marca vertical, el tiempo que ha pasado. Si la barra pasa la marca, vas más rápido de lo que alcanza: se pone ámbar y te dice cuándo se acabaría.
 
-**2. Clonar e instalar**
+Funciona con los límites de 5 horas y semanal de **Claude Code** y **Antigravity**.
+
+<br clear="right">
+
+### Todos los repos del proyecto, juntos
+
+<img src="docs/img/git.png" align="right" width="380" alt="Pestaña Git">
+
+Front, back y bff a la vez: rama, versión y archivos sin commit, sin cambiar de carpeta.
+
+- Compara tu rama con `uat` y `main`.
+- Un clic en un archivo abre su diff.
+- El árbol usa siempre los mismos colores: azul `uat`, verde tu rama, morado `main`.
+- Se actualiza solo.
+
+<br clear="right">
+
+### Llevas cambios a producción sin olvidar un repo
+
+<img src="docs/img/subir.png" align="right" width="380" alt="Pestaña Subir">
+
+Una tabla con la versión de cada rama en cada repo. Eliges una, ves sus commits y abres los PR de todos los repos juntos, con título y descripción escritos.
+
+- **El PR lo creas tú**, en GitHub. El panel nunca hace push, crea ni integra.
+- Avisa si falta el push, si hay conflictos o si la versión quedó atrasada.
+- Pensado para el flujo `rama → uat → main`.
+
+[Guía completa de Git y Subir](docs/git-y-subir.md)
+
+<br clear="right">
+
+### Ves trabajar a tus subagentes
+
+Cuando un agente lanza a otros con `hc run`, él queda en la mitad izquierda y las consolas reales de los demás, a la derecha. Hasta tres, en partes iguales, y el teclado se queda en el orquestador. Al terminar, todo vuelve a su lugar.
+
+![Tres subagentes junto a su orquestador](docs/img/subagentes.png)
+
+## Instalar
+
+Probado en macOS con Herdr 0.1.21. En Linux y Windows no está probado, y los atajos usan `⌘`.
+
+**1. Requisitos:** [Herdr](https://herdr.dev/download/) abierto al menos una vez, `git`, `python3` y `jq` (`brew install jq`). Claude Code y Antigravity son opcionales; sin ellos, sus datos aparecen vacíos.
+
+**2. Instala:**
 
 ```sh
 git clone https://github.com/PabloZuVal/herdr-paneles.git
@@ -59,9 +99,9 @@ cd herdr-paneles
 ./instalar.sh
 ```
 
-El instalador respalda lo que reemplaza en `~/herdr-respaldo-<fecha>`, suma el atajo `⌘G` sin tocar los demás y avisa si falta algún programa.
+Respalda lo que reemplaza en `~/herdr-respaldo-<fecha>`, y suma el atajo `⌘G` sin tocar los tuyos. Los layouts originales de Herdr no cambian.
 
-**3. Indicar tus carpetas** en `~/.config/herdr-app/local.json`
+**3. Di dónde están tus proyectos** en `~/.config/herdr-app/local.json`:
 
 ```json
 {
@@ -70,10 +110,9 @@ El instalador respalda lo que reemplaza en `~/herdr-respaldo-<fecha>`, suma el a
 }
 ```
 
-- `carpetas_proyectos`: carpetas que contienen tus proyectos. Cada subcarpeta se muestra como un proyecto.
-- `prefijo_repos`: expresión regular que se quita del nombre de los repos. Déjala en `""` si no la necesitas.
+Cada subcarpeta de `carpetas_proyectos` es un proyecto y puede tener varios repos. `prefijo_repos` es una expresión regular que se quita de los nombres; déjala en `""` si no la necesitas.
 
-**4. Activar la barra de estado de Claude Code** en `~/.claude/settings.json`. De ahí salen los porcentajes de Claude:
+**4. Para ver los límites de Claude,** activa la barra de estado en `~/.claude/settings.json`:
 
 ```json
 "statusLine": { "type": "command", "command": "bash \"$HOME/.claude/statusline.sh\"" }
@@ -81,53 +120,44 @@ El instalador respalda lo que reemplaza en `~/herdr-respaldo-<fecha>`, suma el a
 
 Si ya tenías un `statusline.sh`, el instalador lo conserva: agrégale la línea de `mods/uso` que está en `claude/statusline.sh`.
 
-**5. Cambiar al layout**
+**5. Actívalo:**
 
 ```sh
 herdr-app do layout.switch '{"name":"main-repos"}'
 ```
 
-También sirve `⌘⇧L`, que recorre los layouts.
+¿No te convence? `⌘⇧L` recorre los layouts y vuelves al original.
 
 ## Uso
 
 | Acción | Cómo |
 |---|---|
-| Mostrar u ocultar los repos | `⌘G` |
-| Ir a una sesión | Clic en ella |
+| Mostrar u ocultar el panel de repos | `⌘G` |
+| Ir a una sesión o a otro proyecto | Clic |
 | Ver las sesiones de otro proyecto sin salir | Flecha `›` |
-| Ver el diff de un archivo | Clic en el archivo |
-| Ver los archivos de un commit | Clic en el commit |
-| Consultar GitHub (`git fetch` en todos los repos) | Botón **Traer** |
-
-## Qué contiene
-
-```text
-herdr/mods/proyectos    panel de proyectos y sesiones
-herdr/mods/uso          barras de suscripciones
-herdr/mods/repos        panel de repos y árbol de commits
-herdr/layouts           distribución de la ventana
-claude/statusline.sh    barra de estado que guarda los límites de Claude
-skills/agy              skill para lanzar Antigravity como subagente
-instalar.sh             copia todo a este equipo
-actualizar.sh           trae a este repo la configuración en uso
-```
-
-## Guardar cambios
-
-Después de modificar los paneles en Herdr:
-
-```sh
-./actualizar.sh   # copia los cambios y avisa si aparece algún dato del equipo
-git diff
-```
-
-`local.json` nunca se copia. No subas capturas de tu Herdr: muestran nombres de proyectos y resúmenes de sesiones.
+| Leer el resumen completo de una sesión | Pasa el mouse |
+| Ver un diff o los archivos de un commit | Clic |
+| Consultar GitHub (`git fetch` en todos los repos) | **Traer** |
 
 ## Privacidad
 
-Los paneles leen datos locales: git, las conversaciones de Claude Code y sus límites. No envían nada a terceros. Usan la red solo `agy usage`, cada 5 minutos, para consultar tu cuota, y el botón **Traer**.
+Los paneles leen datos de tu equipo: git, las conversaciones de Claude Code y sus límites. No envían nada a terceros. Usan la red en dos casos: `agy usage`, cada 5 minutos, para consultar tu cuota, y el botón **Traer**.
 
-## Desinstalar
+Son mods de Herdr: código que corre con tus permisos. Son pocos archivos; léelos antes de instalar.
 
-Vuelve a otro layout con `⌘⇧L` y borra `repos`, `uso` y `proyectos` de `~/.config/herdr-app/mods`, `layouts/main-repos.json` y `local.json`. Quita también de `statusline.sh` la línea de `mods/uso`.
+## Modificarlo
+
+Edita en `~/.config/herdr-app` y Herdr se actualiza al guardar. `./actualizar.sh` trae los cambios a este repo y avisa si se cuela algún dato de tu equipo.
+
+```text
+herdr/mods/proyectos    sesiones por proyecto y pantalla dividida
+herdr/mods/uso          suscripciones
+herdr/mods/repos        Git y Subir
+herdr/layouts           distribución de la ventana
+claude/statusline.sh    guarda los límites de Claude
+skills/agy              skill para lanzar Antigravity como subagente
+```
+
+**Desinstalar:** cambia de layout con `⌘⇧L` y borra `repos`, `uso` y `proyectos` de `~/.config/herdr-app/mods`, además de `layouts/main-repos.json` y `local.json`. Quita también la línea de `mods/uso` de `statusline.sh`.
+
+<sub>Las capturas usan proyectos y conversaciones ficticios. Este proyecto no es oficial de Herdr.</sub>

@@ -219,7 +219,7 @@ export default class Repos extends View {
     const recta = (b, y) => div().absolute().left(x(b.i) - 1).top(y).w(2).h(MEDIO).bg(tinta(t, b.color));
     const curva = (b, sale) => {
       const de = x(k.lugar), a = x(b.a), der = a > de, w = Math.abs(a - de);
-      if (!w) return div();
+      if (!w) return sale ? recta({ i: b.a, color: b.color }, MEDIO) : div();
       const e = div().absolute().left(der ? de : a - 1).top(sale ? MEDIO - 1 : 0).w(w + 1).h(MEDIO + 1).border_color(tinta(t, b.color));
       const lado = der ? e.border_r(2) : e.border_l(2);
       return sale ? (der ? lado.border_t(2).rounded_tr(7) : lado.border_t(2).rounded_tl(7)) : (der ? lado.border_b(2).rounded_br(7) : lado.border_b(2).rounded_bl(7));

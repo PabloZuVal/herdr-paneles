@@ -42,10 +42,13 @@ export class Division {
   colocar(padre, ultimo, sub, foco) {
     const terminal = sub.address;
     this.puestos.add(terminal);
+    // Si se lanzan varios seguidos, el foco aún puede estar en el anterior: se vuelve a donde estaba antes de todos.
+    const seguido = this.puestos.has(foco.terminal) && Date.now() - (this.previo?.t ?? 0) < 4000;
+    this.previo = { pane: seguido ? this.previo.pane : foco.pane ?? padre.pane, t: Date.now() };
     this.git(true);
     run("pane.focus", { pane: (ultimo ?? padre).pane });
     run("terminal.keep", { terminal, place: ultimo ? "down" : "right" });
-    this.volver = { terminal, nombre: sub.name, pane: foco.pane ?? padre.pane, espera: 10 };
+    this.volver = { terminal, nombre: sub.name, pane: this.previo.pane, espera: 10 };
   }
 
   // Deja las consolas del mismo alto, solo tras abrirse o cerrarse una: después se pueden arrastrar.

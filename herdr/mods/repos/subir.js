@@ -12,12 +12,15 @@ export class Subir {
 
   leer(cx) {
     const rutas = this.panel.datos?.repos.map(r => r.ruta) ?? [], clave = rutas.join();
-    if (!rutas.length) { this.repos = new Map(); return; }
-    if (clave !== this.clave) { this.clave = clave; this.repos = new Map(); this.crudo = null; this.fila = null; }
+    // Sin repos también se olvida la lectura anterior: si no, al volver al mismo proyecto se daría por ya mostrada.
+    if (!rutas.length) { this.clave = this.crudo = null; this.repos = new Map(); return; }
+    if (clave !== this.clave) { this.clave = clave; this.repos = new Map(); this.crudo = null; this.fila = null; this.fallo = false; }
     cx.spawn(async cx => {
       const r = await exec("sh", [`${appHome()}/mods/repos/ramas.sh`, ...rutas]).catch(() => null);
-      if (!r || r.code || clave !== this.clave || r.stdout === this.crudo) return;
-      this.crudo = r.stdout; this.repos = leerRamas(r.stdout); cx.notify();
+      if (clave !== this.clave) return;
+      if (!r || r.code) { if (!this.crudo && !this.fallo) { this.fallo = true; cx.notify(); } return; }
+      if (r.stdout === this.crudo) return;
+      this.fallo = false; this.crudo = r.stdout; this.repos = leerRamas(r.stdout); cx.notify();
     });
   }
 
@@ -31,7 +34,7 @@ export class Subir {
 
   dibujar(t) {
     const repos = this.lista();
-    if (!repos.length) return div().p(16).text_color(t.dim).child("Leyendo ramas…");
+    if (!repos.length) return div().p(16).text_color(t.dim).child(this.fallo ? "No se pudieron leer las ramas. Se reintenta en 30 segundos." : "Leyendo ramas…");
     if (!repos.some(r => r.uat)) return div().p(16).whitespace_normal().text_color(t.muted).child("Estos repos no tienen rama uat en GitHub.");
     const actual = this.panel.repo()?.rama, d = tabla(repos, actual, this.viejas), en = [...d.filas, d.uat];
     // Sin elección, parte en la rama donde se está trabajando.

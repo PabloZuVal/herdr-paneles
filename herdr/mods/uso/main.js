@@ -16,9 +16,10 @@ export default class Uso extends View {
     cx.timer.every(10000, cx => {
       if (window()?.visible === false) return;
       this.vuelta++;
+      this.ajustar();
       this.claude(cx);
       if (this.vuelta % 30 === 0 || !this.crudo.agy && this.vuelta % 6 === 0) this.agy(cx);
-      if (this.vuelta % 6 === 0) { this.ajustar(); cx.notify(); }
+      if (this.vuelta % 6 === 0) cx.notify();
     });
   }
 
